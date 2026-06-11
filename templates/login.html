@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - SpendWise</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+    <style>
+        :root {
+            --accent: #2563eb; --accent-hover: #1d4ed8; --danger: #ef4444; --success: #10b981;
+            --bg-main: #f8fafc; --bg-card: #ffffff; --text-primary: #0f172a; --text-muted: #94a3b8;
+            --border: #e2e8f0; --shadow-lg: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px; }
+        .form-control { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text-primary); outline: none; transition: border-color 0.15s; }
+        .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: all 0.15s; width: 100%; }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); }
+    </style>
+</head>
+<body class="auth-body">
+    <div class="auth-card">
+        <div class="auth-header">
+            <span class="auth-logo-emoji">💸</span>
+            <h2>Welcome Back</h2>
+            <p>Sign in to your SpendWise account</p>
+        </div>
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="loginEmail" class="form-control" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password" required>
+            </div>
+            <div id="loginError" class="auth-error-msg" style="display: none;"></div>
+            <button type="submit" class="btn btn-auth btn-primary" id="btnLogin">Sign In</button>
+        </form>
+        <div class="auth-footer">
+            Don't have an account? <a href="/register">Create one</a>
+        </div>
+        <div style="margin-top: 16px; padding: 12px; background: #f1f5f9; border-radius: 8px; text-align: center;">
+            <p style="font-size: 12px; color: #64748b; font-weight: 500;">Demo Login</p>
+            <p style="font-size: 12px; color: #475569; margin-top: 2px;">jyotsna@spendwise.com / jyotsna</p>
+        </div>
+    </div>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            var email = document.getElementById('loginEmail').value;
+            var password = document.getElementById('loginPassword').value;
+            var errEl = document.getElementById('loginError');
+            var btn = document.getElementById('btnLogin');
+            errEl.style.display = 'none';
+            btn.disabled = true;
+            btn.textContent = 'Signing in...';
+            try {
+                var res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, password: password })
+                });
+                var data = await res.json();
+                if (data.success) {
+                    window.location.href = '/dashboard';
+                } else {
+                    errEl.textContent = data.error || 'Login failed';
+                    errEl.style.display = 'block';
+                }
+            } catch (err) {
+                errEl.textContent = 'Network error. Please try again.';
+                errEl.style.display = 'block';
+            }
+            btn.disabled = false;
+            btn.textContent = 'Sign In';
+        });
+    </script>
+</body>
+</html>

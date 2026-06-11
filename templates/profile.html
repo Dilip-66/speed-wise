@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Profile - SpendWise{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>My Profile</h1>
+    <p class="subtitle">Manage your account details</p>
+</div>
+
+<div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--border-radius); padding: 28px; max-width: 500px; box-shadow: var(--shadow-sm);">
+    <form id="profileForm">
+        <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="profileName" class="form-control" value="{{ user.name }}" required>
+        </div>
+        <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="profileEmail" class="form-control" value="{{ user.email }}" required>
+        </div>
+        <div class="form-group">
+            <label>Date of Birth</label>
+            <input type="text" class="form-control" value="{{ user.dob }}" disabled style="opacity: 0.6;">
+        </div>
+        <div class="form-group">
+            <label>Member Since</label>
+            <input type="text" class="form-control" value="{{ user.created_at }}" disabled style="opacity: 0.6;">
+        </div>
+        <div id="profileMsg" style="display: none; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 500; margin-bottom: 16px;"></div>
+        <button type="submit" class="btn btn-primary" id="btnSaveProfile">Save Changes</button>
+    </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('profileForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var name = document.getElementById('profileName').value;
+    var email = document.getElementById('profileEmail').value;
+    var msgEl = document.getElementById('profileMsg');
+    var btn = document.getElementById('btnSaveProfile');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    try {
+        var res = await fetch('/api/auth/profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name, email: email })
+        });
+        var data = await res.json();
+        if (data.success) {
+            msgEl.style.background = '#f0fdf4';
+            msgEl.style.color = '#10b981';
+            msgEl.style.border = '1px solid #bbf7d0';
+            msgEl.textContent = 'Profile updated successfully!';
+            document.getElementById('session-user-name').textContent = name;
+        } else {
+            msgEl.style.background = '#fef2f2';
+            msgEl.style.color = '#ef4444';
+            msgEl.style.border = '1px solid #fecaca';
+            msgEl.textContent = data.error || 'Update failed';
+        }
+        msgEl.style.display = 'block';
+    } catch (err) {
+        msgEl.style.background = '#fef2f2';
+        msgEl.style.color = '#ef4444';
+        msgEl.style.border = '1px solid #fecaca';
+        msgEl.textContent = 'Network error';
+        msgEl.style.display = 'block';
+    }
+    btn.disabled = false;
+    btn.textContent = 'Save Changes';
+});
+</script>
+{% endblock %}

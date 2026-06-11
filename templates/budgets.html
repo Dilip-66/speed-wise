@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Budgets - SpendWise{% endblock %}
+
+{% block head %}
+<style>
+    .budgets-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .budgets-header h1 { font-size: 24px; font-weight: 800; }
+    .budgets-header .subtitle { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+    .income-section {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--border-radius);
+        padding: 20px;
+        margin-bottom: 24px;
+        box-shadow: var(--shadow-sm);
+    }
+    .income-section h3 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+    .income-summary { display: flex; gap: 20px; flex-wrap: wrap; }
+    .income-card {
+        background: var(--bg-main);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 16px;
+        flex: 1;
+        min-width: 180px;
+    }
+    .income-card-label { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; }
+    .income-card-value { font-size: 20px; font-weight: 700; color: var(--success); margin-top: 2px; }
+    .income-card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .income-list { margin-top: 16px; }
+    .income-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        background: var(--bg-main);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin-bottom: 8px;
+    }
+    .income-row-info { display: flex; align-items: center; gap: 10px; }
+    .income-row-emoji { font-size: 18px; }
+    .income-row-name { font-weight: 600; font-size: 13px; color: var(--text-primary); }
+    .income-row-date { font-size: 11px; color: var(--text-muted); }
+    .income-row-amount { font-weight: 700; font-size: 14px; color: var(--success); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #059669; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="budgets-header">
+    <div>
+        <h1>Budgets & Income</h1>
+        <p class="subtitle">Set spending limits and track your income</p>
+    </div>
+    <div class="header-actions">
+        <button class="btn btn-success" id="btnOpenIncomeModal">+ Add Income</button>
+        <button class="btn btn-primary" id="btnOpenBudgetModal">🎯 Set Budget</button>
+    </div>
+</div>
+
+<!-- Income Summary Section -->
+<div class="income-section">
+    <h3>💰 Income Overview</h3>
+    <div class="income-summary">
+        <div class="income-card">
+            <div class="income-card-label">This Month's Income</div>
+            <div class="income-card-value" id="incomeTotal">₹0.00</div>
+            <div class="income-card-sub" id="incomeCount">0 deposits</div>
+        </div>
+        <div class="income-card">
+            <div class="income-card-label">This Month's Spending</div>
+            <div class="income-card-value" id="spendingTotal" style="color: var(--danger);">₹0.00</div>
+            <div class="income-card-sub" id="spendingCount">0 transactions</div>
+        </div>
+        <div class="income-card">
+            <div class="income-card-label">Balance</div>
+            <div class="income-card-value" id="balanceTotal">₹0.00</div>
+            <div class="income-card-sub" id="balanceStatus">-</div>
+        </div>
+    </div>
+    <div class="income-list" id="incomeList"></div>
+    <div id="incomeEmptyState" class="empty-state" style="display: none; padding: 20px;">
+        <div class="empty-state-icon">💰</div>
+        <h3>No income recorded</h3>
+        <p>Click "Add Income" to record your earnings</p>
+    </div>
+</div>
+
+<!-- Alert Banners -->
+<div id="alertsContainer" class="alerts-container" style="display: none;"></div>
+
+<!-- Budget Cards -->
+<div class="budgets-card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h3>Active Category Budgets</h3>
+    </div>
+    <div class="card-body">
+        <div class="budgets-list" id="budgetsList"></div>
+        <div id="budgetsEmptyState" class="empty-state" style="display: none; padding: 40px 20px;">
+            <div class="empty-state-icon">🎯</div>
+            <h3>No budgets configured</h3>
+            <p>Set budget limits to prevent overspending</p>
+            <button class="btn btn-primary btn-sm" style="margin-top: 15px;" onclick="openBudgetModal()">Set First Budget</button>
+        </div>
+    </div>
+</div>
+
+<!-- Budget Modal -->
+<div class="modal-overlay" id="budgetModalOverlay"></div>
+<div class="modal" id="budgetModal">
+    <div class="modal-header">
+        <h3 id="modalTitle">Set Budget Limit</h3>
+        <button class="btn-close-modal" id="btnCloseModal">✕</button>
+    </div>
+    <div class="modal-body">
+        <form id="budgetForm" onsubmit="event.preventDefault();">
+            <div class="form-group">
+                <label for="budgetCategory">Select Category</label>
+                <select id="budgetCategory" class="form-control" required>
+                    <option value="" disabled selected>Choose a category...</option>
+                    {% for cat in config.CATEGORIES %}
+                    <option value="{{ cat }}">{{ config.CATEGORY_EMOJI[cat] }} {{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="budgetLimit">Monthly Limit Amount (₹)</label>
+                <input type="number" id="budgetLimit" class="form-control" placeholder="e.g. 5000" min="1" step="1" required>
+            </div>
+            <div class="form-group">
+                <label for="budgetMonth">Select Month</label>
+                <input type="month" id="budgetMonth" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-primary" id="btnSubmitBudget" style="width: 100%; margin-top: 15px; height: 44px;">
+                Save Budget Limit
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Income Modal -->
+<div class="modal-overlay" id="incomeModalOverlay"></div>
+<div class="modal" id="incomeModal">
+    <div class="modal-header">
+        <h3>Add Income</h3>
+        <button class="btn-close-modal" id="btnCloseIncomeModal">✕</button>
+    </div>
+    <div class="modal-body">
+        <form id="incomeForm" onsubmit="event.preventDefault();">
+            <div class="form-group">
+                <label for="incomeAccountName">Account Name</label>
+                <input type="text" id="incomeAccountName" class="form-control" placeholder="e.g. Primary, Savings, Business" required>
+            </div>
+            <div class="form-group">
+                <label for="incomeAmount">Income Amount (₹)</label>
+                <input type="number" id="incomeAmount" class="form-control" placeholder="e.g. 50000" min="1" step="0.01" required>
+            </div>
+            <div class="form-group">
+                <label for="incomeType">Income Type</label>
+                <input type="text" id="incomeType" class="form-control" placeholder="e.g. Salary, Freelance, Gift, Interest" required>
+            </div>
+            <div class="form-group">
+                <label for="incomeDate">Date</label>
+                <input type="date" id="incomeDate" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-success" id="btnSubmitIncome" style="width: 100%; margin-top: 15px; height: 44px;">
+                Add Income
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Income History Modal -->
+<div class="modal-overlay" id="incomeHistoryOverlay"></div>
+<div class="modal" id="incomeHistoryModal" style="max-width: 560px;">
+    <div class="modal-header">
+        <h3>Income History</h3>
+        <button class="btn-close-modal" id="btnCloseIncomeHistory">✕</button>
+    </div>
+    <div class="modal-body">
+        <div id="incomeHistoryList"></div>
+        <div id="incomeHistoryEmpty" class="empty-state" style="display: none; padding: 20px;">
+            <p>No income records yet</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/budgets.js') }}"></script>
+{% endblock %}

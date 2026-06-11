@@ -1,0 +1,67 @@
+.reports-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.reports-header h1 {
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.reports-header .subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.month-navigator {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.month-navigator span {
+    font-weight: 700;
+    font-size: 15px;
+    min-width: 140px;
+    text-align: center;
+}
+
+.charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.chart-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+}
+
+.chart-card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 16px;
+}
+
+.chart-container {
+    height: 280px;
+    position: relative;
+}
+
+.chart-container-sm {
+    height: 240px;
+    position: relative;
+}
+
+@media (max-width: 1024px) {
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+}
